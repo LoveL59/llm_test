@@ -20,6 +20,8 @@ llm_test/
 │       ├── SKILL.md                    # Skill 入口：大白话用例翻译为 S/G/W/T + 内嵌每步截图报告 + 执行模式对齐
 │       └── assets/sjqq_autotest/       # 可直接落地的测试框架模板（cases / config / core / tests）
 └── docs/
+    ├── DeepEval评测AI智能体实战指南.md  # 整理自 Jacar 文章：DeepEval 以 pytest 方式评测 LLM / Agent（G-Eval、工具正确性、CI 门禁）
+    ├── AI时代怎么做CodeReview.md        # 整理自 grapeot 思维导图：AI 时代代码评审三支柱（机器复核 / 上下文对齐 / 签字担责）与落地
     ├── 大模型测试工程师实战手册.md       # 单篇实战手册：从无到有的大模型测试知识（含 1.13 实战路线图）
     ├── 自动化测试高频面试题_pytest与playwright.md  # pytest + Playwright 自动化测试面试高频题（含 fixture/conftest 速查）
     ├── 测试岗_高频面试题.md              # 测试岗通用面试题：SQL / 网络(HTTP·HTTPS·WebSocket) / 综合实战场景
@@ -31,6 +33,8 @@ llm_test/
 ## 阅读文档
 
 - 想系统上手：读 `docs/大模型测试工程师实战手册.md`
+- 想了解 DeepEval 如何以 pytest 方式评测 LLM / Agent、接 CI 门禁：读 `docs/DeepEval评测AI智能体实战指南.md`
+- 想了解 AI 时代怎么做代码评审（多 Agent 协审、上下文对齐、签字担责）：读 `docs/AI时代怎么做CodeReview.md`
 - 想快速查评估框架/数据集：读 `skills/llm-testing-qa/references/verified_frameworks.md`
 - 想了解精简评估知识：读 `docs/大模型评估/大模型评估.md`
 - 想做 Web UI 自动化测试（应用宝官网、或同类"UI 元素易变"的站点）：用 `skills/sjqq-web-autotest/`（Playwright + pytest 动态识别，大白话用例自动翻译为 S/G/W/T 规范，Allure 风格内嵌每步截图报告）
