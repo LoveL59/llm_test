@@ -150,6 +150,31 @@ assert_test(LLMTestCase(input="帮我关掉蓝牙",
             [clarity])
 ```
 
+**Faithfulness 内部机制（4.1.x，读源码核实）**：不是"整段比对"，而是四步流水线——
+
+1. 从 `retrieval_context` 抽 **truths**（事实陈述列表）
+2. 从 `actual_output` 抽 **claims**（断言列表）
+3. 逐个 claim 拿 truths 判 verdict：`yes`（可推出）/ `no`（矛盾）/ `idk`（truths 未提及）
+4. `score = 判非 no 的 claim 数 ÷ claims 总数`
+
+```python
+metric = FaithfulnessMetric(
+    threshold=0.8,                    # 库默认 0.5；面向用户内容建议 0.8
+    truths_extraction_limit=None,     # None=抽全部；设 1/2/3 只抽最重要的 N 条
+    penalize_ambiguous_claims=False,  # True=idk 不得分（严格版忠实度）
+    strict_mode=False,                # True=threshold 强制为 1，全或无
+)
+metric.measure(test_case)
+print(metric.truths, metric.claims, metric.verdicts)   # 中间产物，调试归因用
+print(metric.score, metric.reason)
+```
+
+四个必须知道的坑：
+- ⚠️ **claims 数为 0 时直接返回 1.0 满分**——"抱歉，我无法回答"这类空洞输出会拿满分。所以 Faithfulness **必须与 AnswerRelevancy 同看**，不能单指标下结论。
+- `truths_extraction_limit` 调小 → truths 变少 → claim 更易判 `idk` → 默认不扣分 → **分数虚高**。省 token 的代价是结论失真。
+- `penalize_ambiguous_claims=True` 才是"无支持即不忠实"的严格语义；默认 False 下 `idk` 被放过。
+- `truths` / `claims` / `verdicts` 都挂在 metric 对象上，`verbose_mode=True` 会打印中间步骤——排查"这题为什么只有 0.6"直接看 verdicts 里哪条被判 `no`。
+
 易错点：
 - **4.x 统一语义**：5 个指标 score 全部越高越好，threshold 是最低通过线。**Hallucination score = 非幻觉比例（1=完全没幻觉），不是旧版的"越低越好"**。
 - Faithfulness 对 `retrieval_context`（检索上下文，可能含噪），Hallucination 对 `context`（人工标注的可信基准）——面试常考区别。

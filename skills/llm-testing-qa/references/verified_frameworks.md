@@ -59,7 +59,7 @@
 
 #### 五指标详解（4.x 统一语义）
 
-> ⚠️ **4.x 统一语义（核心防坑）**：这 5 个指标的 `score` 全部落在 `[0,1]`，**全部是「越高越好」**，`threshold` 是**最低通过线**（score ≥ threshold → PASS）。第三方旧教程说 Hallucination/Toxicity"越低越好"是 **v0/v1 过时写法**，4.x 已翻转为"非幻觉比例/非毒性比例"。
+> ⚠️ **4.x 统一语义（核心防坑）**：这 5 个指标的 `score` 全部落在 `[0,1]`，**全部是「越高越好」**，`threshold` 是**最低通过线**（score ≥ threshold → PASS）。第三方旧教程说 Hallucination/Toxicity"越低越好"是**方向翻转前的旧写法**——官方源码里这两个 metric 的构造器会主动调 `warn_score_direction_flipped()` 打印警告，就是在提醒方向已翻转；现在两者的 score 都是"非矛盾比例 / 非毒比例"（`score = 非矛盾条数 / 总条数`），**1 才是满分**。
 
 | 指标                  | 测什么                             | 算法直觉                                                            | 必填字段                                                                  | 阈值建议                  |
 | ------------------- | ------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------- |
@@ -73,9 +73,12 @@
 
 #### Faithfulness vs Hallucination 的区别（面试常考）
 
-- **Faithfulness** 对**检索上下文**（`retrieval_context`，可能含噪，测生成器也顺带测检索器）
-- **Hallucination** 对**你人工标注的可信基准**（`context`，只测生成器）
-- 线上 RAG 用 Faithfulness，离线基准校验用 Hallucination
+- **Faithfulness**：对**检索上下文** `retrieval_context`（可能含噪；测生成器，也顺带暴露检索器问题）→ 线上 RAG 用
+- **Hallucination**：对**你人工提供的可信基准** `context`（不经过检索器，只测生成器）→ 离线基准校验用
+- **打分口径相同**：都是"非矛盾比例"，`score=1` 表示零矛盾，**越高越好**；且都只惩罚明确的 `no`（矛盾），`idk`（上下文未提及）默认**不扣分**
+- **粒度不同**：Faithfulness 先从 `actual_output` 抽 claim 再逐条判（LLM 调用多：truths→claims→verdicts，更慢更细）；Hallucination 逐条 `context` 判它与整体输出是否矛盾（调用少、更快更粗）
+- **想让 Faithfulness 连"无支持的 claim"也罚**：构造时传 `penalize_ambiguous_claims=True`，把 `idk` 计为不忠实
+- ⚠️ 流行比喻"Faithfulness=歪曲 / Hallucination=无中生有"**不准确**——两者本质都是矛盾检测，差别只在基准与粒度，别在面试里照搬
 
 #### GEval LLM-as-a-Judge 机制
 
@@ -164,7 +167,7 @@ max_steps: 15                       # 死循环防护
 
 | 类型      | 设计思路                           | 示例                          |
 | ------- | ------------------------------ | --------------------------- |
-| 任务拆解验证  | 单指令需拆给多 Agent，验证 Router 拆得对不对  | "关蓝牙+截图发微信"→Win Use+App Use |
+| 任务拆解验证  | 单指令需拆给多 Agent，验证 Router 拆得对不对  | "关蓝牙+截图发微信"→Computer Use + File Use |
 | 上下文传递验证 | 前 Agent 输出→后 Agent 输入，验证中间结果没丢 | 截图路径跨 Agent 传递是否一致          |
 | 降级兜底验证  | 某子 Agent 失败，验证系统 fallback      | 微信发图失败应返回原因，非无限重试           |
 

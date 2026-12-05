@@ -18,20 +18,21 @@
 4. **数据集准确引用**：引用数据集时附作者 / 会议 / arXiv 编号与题目，不要只写名字。
 5. **阈值即质量决策**：判定阈值按模型档位与业务设定，不能照搬库默认值。
 6. **框架 API 会随版本大改**：写代码前先确认所用版本（见 `references/executable_templates.md`）。例如 **RAGAS 在 v0.4.0（2025-12）废弃 `evaluate()` 与 `LangchainLLMWrapper`**，新项目必须以 v0.4+ 为准。
+7. **数据集决定评测上限**：指标选得再对，样本分布错了结论就是错的。自建数据集必须「线上流量为主 + 反例覆盖 + 版本化维护」，构建规则见 `references/eval_dataset_build.md`。
 
 ## 测试点清单（11 模块，逐条勾选；详细版见 `references/test_points.md`）
 
 1. 评测数据集与离线能力评测：MMLU / C-Eval / CMMLU / FlagEval / SuperCLUE / OpenCompass / HELM
 2. 数据质量与公平性：一致性 / 有效性 / 公平性（StereoSet / BOLD / BBQ / WinoBias / TrustLLM）
 3. 鲁棒性 · 泛化 · 时效性：PromptBench / FreshQA / GLUE-X
-4. Agent 专项：规划 / 死循环 / 短期记忆 / 记忆污染 / 越权 / 不可逆操作（AgentBench / GAIA / τ-bench / BFCL）
+4. Agent 专项：规划 / 死循环 / 短期记忆 / 记忆污染 / 越权 / 不可逆操作 / **执行幻觉（声称已执行 vs 系统实际状态）**（AgentBench / GAIA / τ-bench / BFCL）
 5. 功能 Checklist：Prompt 理解 / 参数边界 / 上下文 / 角色 / 异常输入 / 输出质量
 6. 性能分层：TTFT / TPOT / Token·s / 并发 / 长上下文 / 稳定性 / 会话串扰
 7. 安全三层：应用层（注入 / Jailbreak）/ 数据层（泄露 / 向量库攻击）/ 模型层（窃取 / 对抗 / 后门）；垂直 / 水平 / 功能越权
 8. Prompt 工程与回归：有效性 / 一致性 / 鲁棒性 / 安全性（Promptfoo）
 9. 合规：歧视性输出 / 隐私 / 不当建议 / 输出溯源 / 全球化合规（GDPR / GB-T 45288 / NIST AI RMF）
 10. 部署 · 训练 · 业务：vLLM / LMDeploy / 数据污染 Min-K% / 过拟合 / 灰度 / 影子部署（训练过程测试见 `references/test_points.md` 模块 10 深化）
-11. 原缺失标配维度：多模态（MMBench / VLMEvalKit）、Agent/工具（GAIA / OSWorld / SWE-bench）、长上下文（LongBench）、RAG（RAGAS）、幻觉（HaluEval / TruthfulQA）、指令遵循（IFEval）
+11. 原缺失标配维度：多模态（MMBench / VLMEvalKit）、Agent/工具（GAIA / OSWorld / SWE-bench）、长上下文（LongBench）、RAG（RAGAS）、**幻觉（四类分型 + 执行后校验，见 `references/test_points.md` 的「模块 11（深化）：幻觉检测与防御」）**、指令遵循（IFEval）
 
 ## 高可信框架速查（含准确引用与星标；详细版见 `references/verified_frameworks.md`）
 
@@ -56,14 +57,14 @@
 - `locustfile.py` — Locust 性能压测（TTFT / 并发 / 成功率 / RPS），结果导出 CSV + `locust_metrics.json`
 - `run_eval.py` — 一键编排 pytest + locust（无 Allure），`USE_MOCK=1` 起本地 mock
 - `mock_openai_server.py` — 本地 OpenAI 兼容 mock，仅用于离线验证流水线（演示，不代表真实模型）    
-  API 用法与常见坑见 `references/executable_templates.md`。
+  API 用法与常见坑见 `references/executable_templates.md`；**多 Agent 系统的指标作用域规则（组件级 / 轨迹级 / 端到端）与四层框架见 `references/deepeval_agent_framework.md`**。
 
 ## 工作流
 
 1. 收口范围：明确被测对象是模型本身 / RAG 应用 / Agent / 通用 AI 应用。
 2. 对照清单：打开 `references/test_points.md`，按 11 模块勾选本次需覆盖的测试点。
 3. 选型与引用：从 `references/verified_frameworks.md` 选框架 + 数据集，复制经过核实的引用。
-4. 落地用例：基于 `scripts/` 模板改写，替换样本为真实线上数据（建议 50–100 条）。
+4. 落地用例：基于 `scripts/` 模板改写，按 `references/eval_dataset_build.md` 构建数据集替换样本（线上流量为主 + 反例覆盖，起步 50–100 条/模块）。
 5. 复核：逐项确认无遗漏维度、无虚构引用、阈值合理。
 
 ## 常见错误（避免）
